@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Guildmas Stop O · Gingerbread Village</title>
+<meta name="description" content="A playable gingerbread village: browse three candy houses and collect the peppermints, gumdrops, lollipops and candy canes that fall through the snow.">
+<meta name="theme-color" content="#0b1026">
+<style>
+  :root{
+    --ink:#fdf6ec;
+    --cream:#fff8ec;
+    --red:#e8465a;
+    --mint:#7fe0c3;
+    --gold:#ffd166;
+    --plum:#8a5cd6;
+    --sky-0:#070b1d;
+    --sky-1:#111a3d;
+    --sky-2:#25305f;
+    --sky-3:#43315f;
+    --hud-bg:rgba(16,23,52,.78);
+    --hud-line:rgba(255,255,255,.14);
+  }
+
+  *{box-sizing:border-box}
+
+  html,body{
+    height:100%;
+    margin:0;
+  }
+
+  body{
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+    color:var(--ink);
+    background:var(--sky-0);
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .scene{
+    position:fixed;
+    inset:0;
+    overflow:hidden;
+    isolation:isolate;
+    height:100dvh;
+  }
+
+  /* ---------- sky ---------- */
+  .sky{
+    position:absolute;
+    inset:0;
+    z-index:0;
+    background:
+      radial-gradient(120% 80% at 78% 8%, rgba(255,209,102,.16) 0%, rgba(255,209,102,0) 46%),
+      radial-gradient(90% 70% at 12% 4%, rgba(126,160,255,.20) 0%, rgba(126,160,255,0) 55%),
+      linear-gradient(180deg, var(--sky-0) 0%, var(--sky-1) 38%, var(--sky-2) 72%, var(--sky-3) 100%);
+  }
+
+  .stars{
+    position:absolute;
+    inset:0;
+    z-index:1;
+    pointer-events:none;
+    overflow:hidden;
+  }
+
+  .stars span{
+    position:absolute;
+    display:block;
+    border-radius:50%;
+    background:#fff;
+    opacity:.7;
+    animation:twinkle 3.4s ease-in-out infinite;
+  }
+
+  .moon{
+    position:absolute;
+    z-index:2;
+    top:7%;
+    left:56%;
+    width:clamp(46px,7vmin,86px);
+    aspect-ratio:1;
+    border-radius:50%;
+    background:
+      radial-gradient(circle at 35% 32%, #fffdf3 0 38%, #ffe9b8 70%, #f7cf83 100%);
+    box-shadow:
+      0 0 40px 12px rgba(255,223,150,.28),
+      0 0 120px 40px rgba(255,209,102,.14);
+    pointer-events:none;
+  }
+
+  .moon::before,
+  .moon::after{
+    content:"";
+    position:absolute;
+    border-radius:50%;
+    background:rgba(214,173,108,.28);
+  }
+
+  .moon::before{width:22%;height:22%;left:22%;top:52%}
+  .moon::after{width:14%;height:14%;left:56%;top:26%}
+
+  .aurora{
+    position:absolute;
+    left:-10%;
+    right:-10%;
+    bottom:18%;
+    height:46%;
+    z-index:2;
+    pointer-events:none;
+    background:
+      radial-gradient(60% 70% at 20% 80%, rgba(127,224,195,.18), transparent 70%),
+      radial-gradient(50% 60% at 74% 76%, rgba(255,166,189,.16), transparent 70%);
+    filter:blur(8px);
+  }
+
+  /* ---------- snow ---------- */
+  .snow{
+    position:absolute;
+    inset:0;
+    z-index:25;
+    width:100%;
+    height:100%;
+    pointer-events:none;
+  }
+
+  /* ---------- hills / ground ---------- */
+  .hills{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:4;
+    width:100%;
+    height:34vh;
+    min-height:170px;
+    pointer-events:none;
+    display:block;
+  }
+
+  .hint{
+    position:absolute;
+    left:50%;
+    bottom:max(10px, env(safe-area-inset-bottom));
+    transform:translateX(-50%);
+    z-index:32;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:center;
+    padding:7px 9px 7px 16px;
+    border-radius:999px;
+    border:1px solid var(--hud-line);
+    background:rgba(13,20,46,.72);
+    backdrop-filter:blur(8px);
+    box-shadow:0 14px 30px -18px rgba(0,0,0,.9);
+    font-size:clamp(.72rem,.92vw,.84rem);
+    color:#e7ecff;
+    max-width:min(94vw,640px);
+    text-align:center;
+  }
+
+  .hint p{
+    margin:0;
+    line-height:1.35;
+  }
+
+  .hint-actions{
+    display:flex;
+    gap:6px;
+  }
+
+  .btn{
+    font:inherit;
+    font-size:.8rem;
+    font-weight:600;
+    letter-spacing:.01em;
+    color:var(--ink);
+    background:linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+    border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;
+    padding:8px 13px;
+    min-height:34px;
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease, border-color .12s ease;
+    touch-action:manipulation;
+    white-space:nowrap;
+  }
+
+  .btn:hover{background:linear-gradient(180deg, rgba(255,255,255,.24), rgba(255,255,255,.1))}
+  .btn:active{transform:translateY(1px) scale(.99)}
+  .btn:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+  .btn.primary{
+    color:#3a1c0c;
+    background:linear-gradient(180deg,#ffe6a6,#ffc65c);
+    border-color:#ffdf9a;
+  }
+  .btn.primary:hover{background:linear-gradient(180deg,#fff0c6,#ffd075)}
+  .btn.ghost{background:transparent}
+
+  /* ---------- HUD ---------- */
+  .hud{
+    position:absolute;
+    inset:0 0 auto 0;
+    z-index:30;
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:clamp(8px,2vw,28px);
+    padding:clamp(12px,2.4vw,28px);
+    pointer-events:none;
+  }
+
+  .brand{
+    max-width:min(58vw,560px);
+    pointer-events:none;
+    text-shadow:0 2px 0 rgba(10,8,20,.35);
+  }
+
+  .eyebrow{
+    margin:0 0 4px;
+    font-size:clamp(.58rem,1.05vw,.72rem);
+    font-weight:700;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+
+  .brand h1{
+    margin:0;
+    font-family:Georgia,"Times New Roman",serif;
+    font-weight:700;
+    font-size:clamp(1.25rem,4.2vw,2.9rem);
+    line-height:1.02;
+    letter-spacing:-.01em;
+    color:#fff8ea;
+  }
+
+  .brand .sub{
+    margin:6px 0 0;
+    font-size:clamp(.66rem,1.25vw,.86rem);
+    letter-spacing:.06em;
+    color:#d9e2ff;
+    opacity:.85;
+  }
+
+  .scorecard{
+    pointer-events:auto;
+    flex:0 0 auto;
+    width:min(240px,44vw);
+    padding:11px 13px 10px;
+    border-radius:18px;
+    border:1px solid var(--hud-line);
+    background:
+      linear-gradient(180deg, rgba(38,50,98,.88), rgba(15,22,50,.92));
+    box-shadow:
+      0 22px 45px -24px rgba(0,0,0,.95),
+      inset 0 1px 0 rgba(255,255,255,.16);
+    backdrop-filter:blur(10px);
+  }
+
+  .score-top{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .score-icon{
+    width:20px;
+    height:20px;
+    border-radius:50%;
+    flex:0 0 auto;
+    background:repeating-conic-gradient(from 0deg,#fff8ec 0 15deg,var(--red) 15deg 30deg);
+    box-shadow:inset 0 0 0 2px rgba(255,255,255,.5), 0 2px 6px rgba(0,0,0,.35);
+  }
+
+  .score-label{
+    font-size:.62rem;
+    font-weight:700;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:#c6d0ef;
+    margin-right:auto;
+  }
+
+  .score-value{
+    font-variant-numeric:tabular-nums;
+    font-weight:800;
+    font-size:1.45rem;
+    line-height:1;
+    color:#fff8ea;
+    display:inline-flex;
+    align-items:baseline;
+    gap:3px;
+  }
+
+  .score-value .goal{
+    font-size:.72rem;
+    font-weight:600;
+    color:#a9b5dc;
+    letter-spacing:.02em;
+  }
+
+  .score-value.bump #count{
+    display:inline-block;
+    animation:bump .28s ease-out;
+  }
+
+  .track{
+    margin:9px 0 8px;
+    position:relative;
+    height:9px;
+    border-radius:999px;
+    background:rgba(6,10,24,.62);
+    box-shadow:inset 0 1px 3px rgba(0,0,0,.65);
+    overflow:hidden;
+  }
+
+  .fill{
+    position:absolute;
+    inset:0 auto 0 0;
+    width:0%;
+    border-radius:999px;
+    background:linear-gradient(90deg,#7fe0c3,#ffd166 55%,#ff8fa3);
+    box-shadow:0 0 12px rgba(255,209,102,.5);
+    transition:width .3s cubic-bezier(.2,.9,.2,1);
+  }
+
+  .fill::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    background:repeating-linear-gradient(115deg, rgba(255,255,255,.34) 0 5px, transparent 5px 11px);
+    opacity:.55;
+  }
+
+  .score-bottom{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    font-size:.7rem;
+    color:#b8c3e6;
+    letter-spacing:.02em;
+  }
+
+  .score-bottom strong{
+    color:#fff8ea;
+    font-variant-numeric:tabular-nums;
+    font-size:.84rem;
+  }
+
+  .combo{
+    font-size:.62rem;
+    font-weight:800;
+    letter-spacing:.08em;
+    color:#3a1c0c;
+    background:linear-gradient(180deg,#ffe6a6,#ffc65c);
+    border-radius:999px;
+    padding:2px 7px;
+    animation:bump .3s ease-out;
+  }
+
+  .feedback{
+    margin:8px 0 0;
+    min-height:1.1em;
+    font-size:.7rem;
+    color:var(--mint);
+    letter-spacing:.01em;
+    opacity:.95;
+    transition:opacity .2s ease;
+  }
+
+  /* ---------- village ---------- */
+  .village{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:clamp(58px,9vh,92px);
+    z-index:6;
+    display:flex;
+    align-items:flex-end;
+    justify-content:center;
+    gap:clamp(2px,2.2vw,34px);
+    padding:0 clamp(6px,2vw,24px);
+    pointer-events:none;
+  }
+
+  .house{
+    display:block;
+    height:auto;
+    flex:0 1 auto;
+    filter:drop-shadow(0 20px 22px rgba(3,7,22,.55));
+  }
+
+  .h1{width:clamp(94px,24vw,286px)}
+  .h2{width:clamp(100px,23vw,270px)}
+  .h3{width:clamp(108px,27vw,326px)}
+
+  /* ---------- candies ---------- */
+  .candy-layer{
+    position:absolute;
+    inset:0;
+    z-index:20;
+    pointer-events:none;
+  }
+
+  .candy{
+    position:absolute;
+    width:var(--size,54px);
+    height:var(--size,54px);
+    transform:translate(-50%,-50%);
+    pointer-events:none;
+  }
+
+  .candy-hit{
+    appearance:none;
+    border:0;
+    padding:0;
+    margin:0;
+    width:100%;
+    height:100%;
+    background:none;
+    cursor:pointer;
+    display:grid;
+    place-items:center;
+    pointer-events:auto;
+    touch-action:manipulation;
+    animation:pop .34s cubic-bezier(.18,1.7,.4,1) both;
+    filter:drop-shadow(0 7px 9px rgba(0,0,0,.45));
+  }
+
+  .candy-hit:focus-visible{
+    outline:2px solid #fff;
+    outline-offset:3px;
+    border-radius:50%;
+  }
+
+  .candy-art{
+    position:relative;
+    display:block;
+    width:100%;
+    height:100%;
+    animation:bob 3.2s ease-in-out infinite;
+    transition:transform .12s ease;
+    will-change:transform;
+  }
+
+  .candy-hit:hover .candy-art{transform:scale(1.09)}
+
+  .candy.leaving{opacity:0;transition:opacity .55s ease}
+  .candy.leaving .candy-art{animation:none}
+
+  .candy.collected{pointer-events:none}
+  .candy.collected .candy-hit{animation:collect .24s ease-out forwards;pointer-events:none}
+  .candy.collected .candy-art{animation:none}
+
+  .pepper{
+    border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,#fff8ec 0 15deg,var(--red) 15deg 30deg);
+    box-shadow:
+      inset 0 0 0 3px rgba(255,255,255,.55),
+      inset 0 -7px 12px rgba(80,0,10,.22);
+  }
+
+  .pepper::after{
+    content:"";
+    position:absolute;
+    left:24%;
+    top:18%;
+    width:34%;
+    height:22%;
+    border-radius:50%;
+    background:radial-gradient(circle at 40% 40%, rgba(255,255,255,.9), rgba(255,255,255,0) 72%);
+    transform:rotate(-18deg);
+  }
+
+  .gumdrop{
+    border-radius:52% 52% 46% 46% / 64% 64% 38% 38%;
+    background:
+      radial-gradient(circle at 32% 24%, rgba(255,255,255,.62), rgba(255,255,255,0) 46%),
+      radial-gradient(circle at 50% 46%, var(--g1,#8a5cd6), var(--g2,#5c339e));
+    box-shadow:inset 0 -9px 14px rgba(0,0,0,.22);
+  }
+
+  .gumdrop::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    background-image:radial-gradient(rgba(255,255,255,.7) 1.2px, rgba(255,255,255,0) 1.4px);
+    background-size:8px 8px;
+    opacity:.5;
+  }
+
+  .lolli-head{
+    position:absolute;
+    left:6%;
+    top:0;
+    width:88%;
+    height:80%;
+    border-radius:50%;
+    background:repeating-conic-gradient(from 20deg,#fff8ec 0 18deg,var(--plum) 18deg 36deg);
+    box-shadow:
+      inset 0 0 0 3px rgba(255,255,255,.6),
+      inset 0 -6px 12px rgba(36,0,70,.28);
+  }
+
+  .lolli-head::after{
+    content:"";
+    position:absolute;
+    left:26%;
+    top:20%;
+    width:28%;
+    height:20%;
+    border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.92),rgba(255,255,255,0) 70%);
+    transform:rotate(-20deg);
+  }
+
+  .lolli-stick{
+    position:absolute;
+    left:calc(50% - 3px);
+    top:70%;
+    width:6px;
+    height:32%;
+    border-radius:4px;
+    background:linear-gradient(90deg,#fff8ec,#e6d9c4);
+    box-shadow:inset -1px 0 0 rgba(0,0,0,.08);
+  }
+
+  .cane svg{
+    width:100%;
+    height:100%;
+    display:block;
+    overflow:visible;
+  }
+
+  .spark{
+    position:absolute;
+    width:7px;
+    height:7px;
+    border-radius:50%;
+    pointer-events:none;
+    background:var(--c,#ffd166);
+    transform:translate(-50%,-50%);
+    animation:spark .62s ease-out forwards;
+    box-shadow:0 0 10px currentColor;
+  }
+
+  .plus{
+    position:absolute;
+    transform:translate(-50%,-50%);
+    font-weight:800;
+    font-size:clamp(1rem,2.2vw,1.3rem);
+    color:#fff3c4;
+    text-shadow:0 2px 10px rgba(0,0,0,.6);
+    pointer-events:none;
+    animation:floatUp .85s cubic-bezier(.15,.8,.3,1) forwards;
+    white-space:nowrap;
+    letter-spacing:.02em;
+  }
+
+  @keyframes floatUp{
+    0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}
+    18%{opacity:1;transform:translate(-50%,-70%) scale(1.05)}
+    100%{opacity:0;transform:translate(-50%,-190%) scale(1)}
+  }
+
+  @keyframes spark{
+    0%{opacity:1;transform:translate(-50%,-50%) scale(.6)}
+    100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.35)}
+  }
+
+  @keyframes pop{
+    0%{transform:scale(.25);opacity:0}
+    60%{transform:scale(1.14);opacity:1}
+    100%{transform:scale(1);opacity:1}
+  }
+
+  @keyframes bob{
+    0%,100%{transform:translateY(-2px) rotate(-3deg)}
+    50%{transform:translateY(-10px) rotate(3deg)}
+  }
+
+  @keyframes collect{
+    0%{transform:scale(1)}
+    45%{transform:scale(1.32)}
+    100%{transform:scale(.25);opacity:0}
+  }
+
+  @keyframes bump{
+    0%{transform:scale(1)}
+    40%{transform:scale(1.22)}
+    100%{transform:scale(1)}
+  }
+
+  @keyframes twinkle{
+    0%,100%{opacity:.18}
+    50%{opacity:.9}
+  }
+
+  /* ---------- win overlay ---------- */
+  .win{
+    position:absolute;
+    inset:0;
+    z-index:60;
+    display:grid;
+    place-items:center;
+    padding:20px;
+    background:rgba(5,9,23,.66);
+    backdrop-filter:blur(7px);
+    animation:fadeIn .3s ease-out both;
+  }
+
+  .win[hidden]{display:none}
+
+  .win-card{
+    position:relative;
+    width:min(440px,100%);
+    padding:clamp(20px,4vw,34px);
+    border-radius:26px;
+    text-align:center;
+    border:1px solid rgba(255,255,255,.18);
+    background:
+      radial-gradient(120% 90% at 50% -20%, rgba(255,209,102,.28), transparent 60%),
+      linear-gradient(180deg,#262f60,#131a3b 70%);
+    box-shadow:
+      0 40px 90px -30px rgba(0,0,0,.95),
+      inset 0 1px 0 rgba(255,255,255,.2);
+    animation:rise .45s cubic-bezier(.2,1.4,.4,1) both;
+  }
+
+  .win-card::before,
+  .win-card::after{
+    content:"";
+    position:absolute;
+    top:18px;
+    width:34px;
+    height:34px;
+    border-radius:50%;
+    background:repeating-conic-gradient(from 0deg,#fff8ec 0 15deg,var(--red) 15deg 30deg);
+    box-shadow:inset 0 0 0 3px rgba(255,255,255,.55);
+    opacity:.9;
+  }
+
+  .win-card::before{left:20px}
+  .win-card::after{right:20px}
+
+  .win-eyebrow{
+    margin:0 0 6px;
+    font-size:.64rem;
+    font-weight:800;
+    letter-spacing:.3em;
+    text-transform:uppercase;
+    color:var(--gold);
+  }
+
+  .win h2{
+    margin:0 0 8px;
+    font-family:Georgia,"Times New Roman",serif;
+    font-size:clamp(1.6rem,5vw,2.2rem);
+    line-height:1.1;
+    color:#fff8ea;
+  }
+
+  .win p{
+    margin:0 auto 18px;
+    max-width:32ch;
+    font-size:.86rem;
+    line-height:1.5;
+    color:#c9d4f5;
+  }
+
+  .stats{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-bottom:20px;
+  }
+
+  .stat{
+    padding:10px 12px;
+    border-radius:14px;
+    border:1px solid rgba(255,255,255,.1);
+    background:rgba(9,14,34,.5);
+    text-align:left;
+  }
+
+  .stat span{
+    display:block;
+    font-size:.6rem;
+    font-weight:700;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:#9fabd4;
+  }
+
+  .stat strong{
+    font-size:1.15rem;
+    color:#fff8ea;
+    font-variant-numeric:tabular-nums;
+  }
+
+  .win-actions{
+    display:flex;
+    gap:8px;
+    justify-content:center;
+    flex-wrap:wrap;
+  }
+
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  @keyframes rise{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+
+  /* ---------- responsive ---------- */
+  @media (max-width:720px){
+    .brand .sub{display:none}
+    .brand h1{max-width:13ch}
+    .scorecard{width:min(196px,45vw);padding:9px 10px 8px;border-radius:15px}
+    .score-value{font-size:1.2rem}
+    .score-label{display:none}
+    .score-top{gap:6px}
+    .feedback{font-size:.64rem;margin-top:6px}
+    .score-bottom{font-size:.64rem}
+    .hint{font-size:.7rem;padding:6px 8px 6px 12px;gap:7px}
+    .hint p{max-width:24ch}
+    .btn{font-size:.74rem;padding:7px 11px;min-height:32px}
+    .village{gap:2px;padding:0 4px;bottom:clamp(54px,8vh,74px)}
+    .h1{width:23vw}
+    .h2{width:24vw}
+    .h3{width:28vw}
+  }
+
+  @media (max-height:520px){
+    .village{bottom:52px}
+    .hint p{display:none}
+    .brand .sub{display:none}
+  }
+
+  @media (prefers-reduced-motion:reduce){
+    .candy-art,
+    .stars span,
+    .score-value.bump #count,
+    .combo{animation:none !important}
+    .candy-hit{animation-duration:.01s}
+    .fill{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="scene" id="scene">
+  <div class="sky"></div>
+  <div class="stars" id="stars" aria-hidden="true"></div>
+  <div class="moon" aria-hidden="true"></div>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <svg class="hills" viewBox="0 0 1440 340" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#1b2857" d="M0 178 C 150 110 300 132 430 168 C 570 206 660 138 800 132 C 940 126 1030 190 1160 182 C 1270 176 1350 130 1440 150 L1440 340 L0 340 Z" opacity=".55"/>
+    <path fill="#c8dcff" d="M0 214 C 130 168 270 196 410 214 C 560 233 640 178 790 180 C 940 182 1040 226 1170 218 C 1290 210 1360 178 1440 190 L1440 340 L0 340 Z" opacity=".13"/>
+    <path fill="#eaf3ff" d="M0 254 C 170 210 300 240 470 250 C 640 260 730 218 900 222 C 1070 226 1180 262 1300 258 C 1370 256 1410 240 1440 236 L1440 340 L0 340 Z"/>
+    <path fill="#d7e6ff" d="M0 290 C 190 268 340 292 520 292 C 720 292 840 266 1020 272 C 1200 278 1320 296 1440 288 L1440 340 L0 340 Z" opacity=".8"/>
+  </svg>
+
+  <div class="village" aria-hidden="true">
+    <!-- Cocoa Cottage -->
+    <svg class="house h1" viewBox="0 0 220 244" role="img" aria-label="Cocoa Cottage, a gingerbread house with a gumdrop roof">
+      <defs>
+        <linearGradient id="h1wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e2ab6f"/>
+          <stop offset=".55" stop-color="#c68a4e"/>
+          <stop offset="1" stop-color="#9a5c28"/>
+        </linearGradient>
+        <linearGradient id="h1roof" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#a5612e"/>
+          <stop offset="1" stop-color="#61300f"/>
+        </linearGradient>
+        <radialGradient id="h1glow" cx=".5" cy=".4" r=".65">
+          <stop offset="0" stop-color="#fff1c9"/>
+          <stop offset=".55" stop-color="#ffd377"/>
+          <stop offset="1" stop-color="#eda536"/>
+        </radialGradient>
+        <pattern id="h1cane" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45 6 6)">
+          <rect width="12" height="12" fill="#fff8ec"/>
+          <rect width="6" height="12" fill="#e8465a"/>
+        </pattern>
+      </defs>
+
+      <ellipse cx="110" cy="236" rx="104" ry="11" fill="#eef6ff"/>
+
+      <rect x="146" y="64" width="22" height="54" rx="3" fill="#8a4a22"/>
+      <rect x="141" y="58" width="32" height="11" rx="4" fill="#fff8ec"/>
+      <g class="smoke">
+        <circle cx="157" cy="49" r="6" fill="#dfe8f8" opacity=".35"/>
+        <circle cx="163" cy="34" r="8" fill="#dfe8f8" opacity=".25"/>
+        <circle cx="154" cy="17" r="10" fill="#dfe8f8" opacity=".16"/>
+      </g>
+
+      <rect x="42" y="116" width="136" height="112" rx="6" fill="url(#h1wall)"/>
+
+      <rect x="24" y="150" width="12" height="78" rx="6" fill="url(#h1cane)"/>
+      <rect x="184" y="150" width="12" height="78" rx="6" fill="url(#h1cane)"/>
+      <circle cx="30" cy="146" r="8" fill="#7fe0c3"/>
+      <circle cx="190" cy="146" r="8" fill="#ffd166"/>
+
+      <g>
+        <circle cx="78" cy="170" r="17" fill="url(#h1glow)"/>
+        <circle cx="78" cy="170" r="17" fill="none" stroke="#fff8ec" stroke-width="4"/>
+        <path d="M78 154 V186 M62 170 H94" stroke="#fff8ec" stroke-width="3" opacity=".92"/>
+        <circle cx="142" cy="170" r="17" fill="url(#h1glow)"/>
+        <circle cx="142" cy="170" r="17" fill="none" stroke="#fff8ec" stroke-width="4"/>
+        <path d="M142 154 V186 M126 170 H158" stroke="#fff8ec" stroke-width="3" opacity=".92"/>
+      </g>
+
+      <path d="M93 228 V200 a17 17 0 0 1 34 0 V228 Z" fill="#4b2412" stroke="#fff8ec" stroke-width="4"/>
+      <circle cx="110" cy="203" r="8" fill="#3f8f5a" stroke="#fff8ec" stroke-width="2"/>
+      <circle cx="110" cy="203" r="2.2" fill="#e8465a"/>
+      <circle cx="120" cy="216" r="2" fill="#ffd166"/>
+
+      <path d="M22 126 L110 40 L198 126 Z" fill="url(#h1roof)"/>
+      <path d="M22 126 L110 40 L198 126" fill="none" stroke="#fff8ec" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <g>
+        <circle cx="41" cy="107" r="6.5" fill="#e8465a"/>
+        <circle cx="57" cy="92" r="6.5" fill="#ffd166"/>
+        <circle cx="73" cy="76" r="6.5" fill="#7fe0c3"/>
+        <circle cx="89" cy="61" r="6.5" fill="#8a5cd6"/>
+        <circle cx="131" cy="61" r="6.5" fill="#e8465a"/>
+        <circle cx="147" cy="76" r="6.5" fill="#ffd166"/>
+        <circle cx="163" cy="92" r="6.5" fill="#7fe0c3"/>
+        <circle cx="179" cy="107" r="6.5" fill="#8a5cd6"/>
+      </g>
+
+      <g fill="#fff8ec">
+        <circle cx="30" cy="126" r="8"/><circle cx="50" cy="126" r="8"/><circle cx="70" cy="126" r="8"/>
+        <circle cx="90" cy="126" r="8"/><circle cx="110" cy="126" r="8"/><circle cx="130" cy="126" r="8"/>
+        <circle cx="150" cy="126" r="8"/><circle cx="170" cy="126" r="8"/><circle cx="190" cy="126" r="8"/>
+      </g>
+
+      <path d="M44 128 Q110 158 176 128" fill="none" stroke="#6d3517" stroke-width="1.6" opacity=".75"/>
+      <g>
+        <circle cx="63.8" cy="135.6" r="4" fill="#ffd166"/>
+        <circle cx="83.6" cy="140.6" r="4" fill="#7fe0c3"/>
+        <circle cx="103.4" cy="142.8" r="4" fill="#e8465a"/>
+        <circle cx="123.2" cy="142.4" r="4" fill="#8a5cd6"/>
+        <circle cx="143" cy="139.2" r="4" fill="#ffd166"/>
+        <circle cx="162.8" cy="133.4" r="4" fill="#7fe0c3"/>
+      </g>
+    </svg>
+
+    <!-- Peppermint Keep -->
+    <svg class="house h2" viewBox="0 0 220 272" role="img" aria-label="Peppermint Keep, a round gingerbread tower with a peppermint swirl roof">
+      <defs>
+        <linearGradient id="h2wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e5b17a"/>
+          <stop offset=".5" stop-color="#c98c52"/>
+          <stop offset="1" stop-color="#9a5c2c"/>
+        </linearGradient>
+        <radialGradient id="h2glow" cx=".5" cy=".4" r=".65">
+          <stop offset="0" stop-color="#fff1c9"/>
+          <stop offset=".55" stop-color="#ffd377"/>
+          <stop offset="1" stop-color="#eda536"/>
+        </radialGradient>
+        <pattern id="h2cane" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45 6 6)">
+          <rect width="12" height="12" fill="#fff8ec"/>
+          <rect width="6" height="12" fill="#e8465a"/>
+        </pattern>
+      </defs>
+
+      <ellipse cx="110" cy="260" rx="94" ry="11" fill="#eef6ff"/>
+
+      <path d="M66 132 H154 L170 252 H50 Z" fill="url(#h2wall)"/>
+
+      <rect x="28" y="190" width="11" height="62" rx="5" fill="url(#h2cane)"/>
+      <rect x="181" y="190" width="11" height="62" rx="5" fill="url(#h2cane)"/>
+      <circle cx="33.5" cy="185" r="7.5" fill="#7fe0c3"/>
+      <circle cx="186.5" cy="185" r="7.5" fill="#ffd166"/>
+
+      <rect x="48" y="202" width="124" height="13" rx="6" fill="#fff8ec"/>
+      <g fill="#fff8ec">
+        <circle cx="58" cy="215" r="6.5"/><circle cx="73" cy="215" r="6.5"/><circle cx="88" cy="215" r="6.5"/>
+        <circle cx="103" cy="215" r="6.5"/><circle cx="118" cy="215" r="6.5"/><circle cx="133" cy="215" r="6.5"/>
+        <circle cx="148" cy="215" r="6.5"/><circle cx="162" cy="215" r="6.5"/>
+      </g>
+
+      <g>
+        <circle cx="82" cy="170" r="12" fill="url(#h2glow)"/>
+        <circle cx="82" cy="170" r="12" fill="none" stroke="#fff8ec" stroke-width="3.4"/>
+        <path d="M82 160 V180 M72 170 H92" stroke="#fff8ec" stroke-width="2.4" opacity=".92"/>
+        <circle cx="110" cy="170" r="12" fill="url(#h2glow)"/>
+        <circle cx="110" cy="170" r="12" fill="none" stroke="#fff8ec" stroke-width="3.4"/>
+        <path d="M110 160 V180 M100 170 H120" stroke="#fff8ec" stroke-width="2.4" opacity=".92"/>
+        <circle cx="138" cy="170" r="12" fill="url(#h2glow)"/>
+        <circle cx="138" cy="170" r="12" fill="none" stroke="#fff8ec" stroke-width="3.4"/>
+        <path d="M138 160 V180 M128 170 H148" stroke="#fff8ec" stroke-width="2.4" opacity=".92"/>
+      </g>
+
+      <path d="M95 252 V228 a15 15 0 0 1 30 0 V252 Z" fill="#4b2412" stroke="#fff8ec" stroke-width="3.4"/>
+      <circle cx="110" cy="234" r="5.5" fill="#3f8f5a" stroke="#fff8ec" stroke-width="1.8"/>
+
+      <rect x="40" y="120" width="140" height="8" rx="4" fill="#fff8ec"/>
+      <path d="M110 20 L44 124 L66 124 Z" fill="#e8465a"/>
+      <path d="M110 20 L66 124 L88 124 Z" fill="#fff8ec"/>
+      <path d="M110 20 L88 124 L110 124 Z" fill="#e8465a"/>
+      <path d="M110 20 L110 124 L132 124 Z" fill="#fff8ec"/>
+      <path d="M110 20 L132 124 L154 124 Z" fill="#e8465a"/>
+      <path d="M110 20 L154 124 L176 124 Z" fill="#fff8ec"/>
+      <path d="M110 20 L44 124 M110 20 L176 124" stroke="#fff8ec" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>
+
+      <rect x="48" y="124" width="124" height="14" rx="7" fill="#fff8ec"/>
+      <g fill="#fff8ec">
+        <circle cx="58" cy="138" r="6.5"/><circle cx="75" cy="138" r="6.5"/><circle cx="92" cy="138" r="6.5"/>
+        <circle cx="110" cy="138" r="6.5"/><circle cx="128" cy="138" r="6.5"/><circle cx="145" cy="138" r="6.5"/>
+        <circle cx="162" cy="138" r="6.5"/>
+      </g>
+
+      <circle cx="110" cy="20" r="10" fill="#e8465a" stroke="#fff8ec" stroke-width="3"/>
+      <circle cx="110" cy="20" r="3.4" fill="#fff8ec"/>
+    </svg>
+
+    <!-- Sugarplum Stable -->
+    <svg class="house h3" viewBox="0 0 280 232" role="img" aria-label="Sugarplum Stable, a long gingerbread house with an arched sugar-glass window">
+      <defs>
+        <linearGradient id="h3wall" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#e0a76b"/>
+          <stop offset=".55" stop-color="#c0844a"/>
+          <stop offset="1" stop-color="#965a29"/>
+        </linearGradient>
+        <linearGradient id="h3roof" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#9a5628"/>
+          <stop offset="1" stop-color="#5c2c0e"/>
+        </linearGradient>
+        <radialGradient id="h3glow" cx=".5" cy=".35" r=".7">
+          <stop offset="0" stop-color="#fff4d4"/>
+          <stop offset=".5" stop-color="#ffd377"/>
+          <stop offset="1" stop-color="#e89a2c"/>
+        </radialGradient>
+        <pattern id="h3cane" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45 6 6)">
+          <rect width="12" height="12" fill="#fff8ec"/>
+          <rect width="6" height="12" fill="#e8465a"/>
+        </pattern>
+        <clipPath id="h3roofclip">
+          <path d="M10 126 L140 52 L270 126 Z"/>
+        </clipPath>
+      </defs>
+
+      <ellipse cx="140" cy="220" rx="124" ry="11" fill="#eef6ff"/>
+
+      <rect x="200" y="70" width="24" height="56" rx="3" fill="#8a4a22"/>
+      <rect x="195" y="64" width="34" height="10" rx="4" fill="#fff8ec"/>
+      <g class="smoke">
+        <circle cx="212" cy="54" r="6" fill="#dfe8f8" opacity=".32"/>
+        <circle cx="219" cy="38" r="8" fill="#dfe8f8" opacity=".22"/>
+        <circle cx="209" cy="21" r="10" fill="#dfe8f8" opacity=".14"/>
+      </g>
+
+      <rect x="28" y="120" width="224" height="96" rx="7" fill="url(#h3wall)"/>
+
+      <rect x="12" y="150" width="11" height="66" rx="5" fill="url(#h3cane)"/>
+      <rect x="257" y="150" width="11" height="66" rx="5" fill="url(#h3cane)"/>
+      <circle cx="17.5" cy="146" r="7.5" fill="#ffd166"/>
+      <circle cx="262.5" cy="146" r="7.5" fill="#7fe0c3"/>
+
+      <path d="M114 208 V160 a26 26 0 0 1 52 0 V208 Z" fill="url(#h3glow)"/>
+      <path d="M114 208 V160 a26 26 0 0 1 52 0 V208 Z" fill="none" stroke="#fff8ec" stroke-width="4.4"/>
+      <path d="M140 134 V208 M114 178 H166" stroke="#fff8ec" stroke-width="3" opacity=".9"/>
+      <rect x="108" y="206" width="64" height="7" rx="3.5" fill="#fff8ec"/>
+
+      <path d="M44 208 V182 a16 16 0 0 1 32 0 V208 Z" fill="#4b2412" stroke="#fff8ec" stroke-width="3.4"/>
+      <circle cx="69" cy="194" r="2" fill="#ffd166"/>
+
+      <circle cx="224" cy="166" r="13" fill="url(#h3glow)"/>
+      <circle cx="224" cy="166" r="13" fill="none" stroke="#fff8ec" stroke-width="3.6"/>
+      <path d="M224 155 V177 M213 166 H235" stroke="#fff8ec" stroke-width="2.6" opacity=".92"/>
+
+      <path d="M10 126 L140 52 L270 126 Z" fill="url(#h3roof)"/>
+      <g clip-path="url(#h3roofclip)" stroke="#3d1d0c" stroke-width="3.2" opacity=".5">
+        <path d="M0 88 H280"/>
+        <path d="M0 110 H280"/>
+        <path d="M0 132 H280"/>
+      </g>
+      <path d="M10 126 L140 52 L270 126" fill="none" stroke="#fff8ec" stroke-width="6.4" stroke-linejoin="round" stroke-linecap="round"/>
+
+      <circle cx="140" cy="98" r="16" fill="#fff8ec"/>
+      <circle cx="140" cy="98" r="11.5" fill="none" stroke="#e8465a" stroke-width="5" stroke-dasharray="3.6 3.6"/>
+      <circle cx="140" cy="98" r="3" fill="#e8465a"/>
+
+      <g fill="#fff8ec">
+        <circle cx="22" cy="126" r="8"/><circle cx="46" cy="126" r="8"/><circle cx="70" cy="126" r="8"/>
+        <circle cx="94" cy="126" r="8"/><circle cx="118" cy="126" r="8"/><circle cx="142" cy="126" r="8"/>
+        <circle cx="166" cy="126" r="8"/><circle cx="190" cy="126" r="8"/><circle cx="214" cy="126" r="8"/>
+        <circle cx="238" cy="126" r="8"/><circle cx="260" cy="126" r="8"/>
+      </g>
+
+      <g>
+        <circle cx="36" cy="148" r="4.2" fill="#e8465a"/>
+        <circle cx="56" cy="151" r="4.2" fill="#ffd166"/>
+        <circle cx="226" cy="148" r="4.2" fill="#7fe0c3"/>
+        <circle cx="246" cy="151" r="4.2" fill="#8a5cd6"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="candy-layer" id="candyLayer"></div>
+  <canvas class="snow" id="snow" aria-hidden="true"></canvas>
+
+  <header class="hud">
+    <div class="brand">
+      <p class="eyebrow">Guildmas Eve · Est. 1892</p>
+      <h1>Guildmas Stop O</h1>
+      <p class="sub">Gingerbread Village · sugar, spice &amp; snowfall</p>
+    </div>
+
+    <div class="scorecard">
+      <div class="score-top">
+        <span class="score-icon" aria-hidden="true"></span>
+        <span class="score-label">Candies</span>
+        <span class="score-value" id="scoreValue"><span id="count">0</span><span class="goal">/ 15</span></span>
+      </div>
+      <div class="track" id="progress" role="progressbar" aria-label="Candies collected" aria-valuemin="0" aria-valuemax="15" aria-valuenow="0">
+        <div class="fill" id="fill"></div>
+      </div>
+      <div class="score-bottom">
+        <span>Score <strong id="score">0</strong></span>
+        <span class="combo" id="comboBadge" hidden>×1</span>
+        <span id="clock">0:00</span>
+      </div>
+      <p class="feedback" id="feedback" aria-live="polite">Catch the candies!</p>
+    </div>
+  </header>
+
+  <div class="hint">
+    <p>Tap the peppermints, gumdrops, lollipops and canes to collect them. Fill the village with 15 candies.</p>
+    <div class="hint-actions">
+      <button class="btn ghost" id="soundBtn" type="button" aria-pressed="true">Sound on</button>
+      <button class="btn" id="resetBtn" type="button">Reset</button>
+    </div>
+  </div>
+
+  <div class="win" id="win" hidden>
+    <div class="win-card" role="dialog" aria-modal="true" aria-labelledby="winTitle" aria-describedby="winDesc">
+      <p class="win-eyebrow">Guildmas Stop O</p>
+      <h2 id="winTitle">Village complete!</h2>
+      <p id="winDesc">Every candy is home and the windows are glowing. The gingerbread village is officially delicious.</p>
+      <div class="stats">
+        <div class="stat"><span>Score</span><strong id="winScore">0</strong></div>
+        <div class="stat"><span>Time</span><strong id="winTime">0:00</strong></div>
+        <div class="stat"><span>Best combo</span><strong id="winCombo">×1</strong></div>
+        <div class="stat"><span>Melted</span><strong id="winMissed">0</strong></div>
+      </div>
+      <div class="win-actions">
+        <button class="btn primary" id="playAgain" type="button">Play again</button>
+        <button class="btn ghost" id="admire" type="button">Admire the village</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var GOAL = 15;
+  var MAX_LIVE = 4;
+  var CANDY_LIFE = 6400;
+  var CANDY_FADE = 5700;
+  var STREAK_WINDOW = 2600;
+
+  var layer = document.getElementById("candyLayer");
+  var scene = document.getElementById("scene");
+  var countEl = document.getElementById("count");
+  var scoreEl = document.getElementById("score");
+  var scoreValueEl = document.getElementById("scoreValue");
+  var fillEl = document.getElementById("fill");
+  var progressEl = document.getElementById("progress");
+  var clockEl = document.getElementById("clock");
+  var feedbackEl = document.getElementById("feedback");
+  var comboEl = document.getElementById("comboBadge");
+  var soundBtn = document.getElementById("soundBtn");
+  var resetBtn = document.getElementById("resetBtn");
+  var winEl = document.getElementById("win");
+  var winScore = document.getElementById("winScore");
+  var winTime = document.getElementById("winTime");
+  var winCombo = document.getElementById("winCombo");
+  var winMissed = document.getElementById("winMissed");
+  var playAgain = document.getElementById("playAgain");
+  var admire = document.getElementById("admire");
+
+  var reduceMotion = false;
+  try {
+    reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch (e) {}
+
+  var state = {
+    candies: 0,
+    score: 0,
+    streak: 0,
+    bestStreak: 0,
+    misses: 0,
+    running: false,
+    finished: false,
+    sound: true,
+    startTime: 0,
+    lastCollect: 0,
+    recent: []
+  };
+
+  var live = [];
+  var spawnTimer = null;
+  var clockTimer = null;
+  var audioCtx = null;
+
+  var SPOTS = [
+    [12, 42], [21, 56], [30, 36], [40, 50], [50, 30], [59, 52],
+    [69, 35], [78, 54], [87, 44], [15, 66], [27, 30], [38, 66],
+    [47, 58], [57, 68], [68, 62], [77, 28], [86, 64], [91, 52],
+    [18, 76], [33, 72], [44, 40], [55, 40], [66, 74], [74, 44],
+    [83, 72], [24, 48], [36, 24], [61, 24], [46, 74], [90, 74]
+  ];
+
+  var GUMDROPS = [
+    ["#b18cff", "#5c339e"],
+    ["#8ff0d0", "#2c9479"],
+    ["#ffb08a", "#c9562b"],
+    ["#ffe28f", "#d99a1e"],
+    ["#ff9fb6", "#c22d4c"]
+  ];
+
+  var MESSAGES = [
+    "Sweet!",
+    "Sugar rush!",
+    "Peppermint pop!",
+    "Gingerbread good!",
+    "Snowy delicious!",
+    "Icing on the cake!",
+    "Crunchy!",
+    "Completely candified!"
+  ];
+
+  function rand(n) {
+    return Math.floor(Math.random() * n);
+  }
+
+  function pickSpot() {
+    var idx;
+    var guard = 0;
+    do {
+      idx = rand(SPOTS.length);
+      guard++;
+    } while (state.recent.indexOf(idx) !== -1 && guard < 40);
+
+    state.recent.push(idx);
+    if (state.recent.length > 4) state.recent.shift();
+
+    var base = SPOTS[idx];
+    return {
+      x: Math.max(7, Math.min(93, base[0] + (Math.random() * 6 - 3))),
+      y: Math.max(22, Math.min(78, base[1] + (Math.random() * 6 - 3)))
+    };
+  }
+
+  function candySize() {
+    var vmin = Math.min(window.innerWidth, window.innerHeight);
+    return Math.round(Math.max(46, Math.min(60, vmin * 0.072)));
+  }
+
+  function caneMarkup() {
+    return '<svg viewBox="0 0 64 64" aria-hidden="true">' +
+      '<path d="M22 56 V30 a12 12 0 0 1 24 0" fill="none" stroke="#fff8ec" stroke-width="12" stroke-linecap="round"/>' +
+      '<path d="M22 56 V30 a12 12 0 0 1 24 0" fill="none" stroke="#e8465a" stroke-width="12" stroke-linecap="round" stroke-dasharray="8 9"/>' +
+      '<path d="M22 56 V30 a12 12 0 0 1 24 0" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="3" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  function buildArt() {
+    var kind = rand(4);
+    var art = document.createElement("span");
+    art.className = "candy-art";
+
+    if (kind === 0) {
+      art.classList.add("pepper");
+      art.setAttribute("aria-hidden", "true");
+      return { art: art, label: "peppermint candy" };
+    }
+    if (kind === 1) {
+      var g = GUMDROPS[rand(GUMDROPS.length)];
+      art.classList.add("gumdrop");
+      art.style.setProperty("--g1", g[0]);
+      art.style.setProperty("--g2", g[1]);
+      art.setAttribute("aria-hidden", "true");
+      return { art: art, label: "gumdrop" };
+    }
+    if (kind === 2) {
+      art.classList.add("lolli");
+      art.innerHTML = '<span class="lolli-head"></span><span class="lolli-stick"></span>';
+      return { art: art, label: "lollipop" };
+    }
+    art.classList.add("cane");
+    art.innerHTML = caneMarkup();
+    return { art: art, label: "candy cane" };
+  }
+
+  function addCandy() {
+    var spot = pickSpot();
+    var built = buildArt();
+    var size = candySize();
+
+    var wrap = document.createElement("div");
+    wrap.className = "candy";
+    wrap.style.left = spot.x + "%";
+    wrap.style.top = spot.y + "%";
+    wrap.style.setProperty("--size", size + "px");
+
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "candy-hit";
+    btn.setAttribute("aria-label", "Collect the " + built.label);
+    btn.appendChild(built.art);
+
+    var bobDur = (2.6 + Math.random() * 1.8).toFixed(2) + "s";
+    built.art.style.animationDuration = bobDur;
+    built.art.style.animationDelay = (-Math.random() * 2).toFixed(2) + "s";
+
+    wrap.appendChild(btn);
+    layer.appendChild(wrap);
+
+    var entry = { el: wrap, timers: [] };
+    live.push(entry);
+
+    entry.timers.push(window.setTimeout(function () {
+      if (wrap.dataset.gone) return;
+      wrap.classList.add("leaving");
+    }, CANDY_FADE));
+
+    entry.timers.push(window.setTimeout(function () {
+      if (wrap.dataset.gone) return;
+      wrap.dataset.gone = "1";
+      removeLive(entry);
+      wrap.remove();
+      state.misses += 1;
+      if (state.running && !state.finished) {
+        feedbackEl.textContent = "It melted into the snow…";
+      }
+    }, CANDY_LIFE));
+
+    btn.addEventListener("pointerdown", function (ev) {
+      ev.preventDefault();
+      collect(wrap, entry);
+    });
+
+    btn.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      collect(wrap, entry);
+    });
+  }
+
+  function removeLive(entry) {
+    var i = live.indexOf(entry);
+    if (i !== -1) live.splice(i, 1);
+    for (var t = 0; t < entry.timers.length; t++) window.clearTimeout(entry.timers[t]);
+    entry.timers.length = 0;
+  }
+
+  function burst(x, y) {
+    var colors = ["#ffd166", "#e8465a", "#7fe0c3", "#fff8ec", "#8a5cd6"];
+    for (var i = 0; i < 7; i++) {
+      var s = document.createElement("span");
+      s.className = "spark";
+      s.style.left = x + "px";
+      s.style.top = y + "px";
+      s.style.setProperty("--c", colors[i % colors.length]);
+      var angle = (Math.PI * 2 * i) / 7 + Math.random() * 0.5;
+      var dist = 26 + Math.random() * 30;
+      s.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      s.style.setProperty("--dy", Math.sin(angle) * dist + "px");
+      layer.appendChild(s);
+      window.setTimeout(function (node) {
+        return function () { node.remove(); };
+      }(s), 700);
+    }
+  }
+
+  function floatPoints(x, y, text) {
+    var el = document.createElement("span");
+    el.className = "plus";
+    el.textContent = text;
+    el.style.left = x + "px";
+    el.style.top = y + "px";
+    layer.appendChild(el);
+    window.setTimeout(function () { el.remove(); }, 900);
+  }
+
+  function chime(streak) {
+    if (!state.sound) return;
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      if (!audioCtx) audioCtx = new Ctx();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      var t = audioCtx.currentTime;
+      var base = 520 + Math.min(streak, 10) * 26;
+      [1, 1.5, 2].forEach(function (mult, i) {
+        var osc = audioCtx.createOscillator();
+        var gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = base * mult;
+        gain.gain.setValueAtTime(0.0001, t + i * 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.07, t + 0.02 + i * 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.3 + i * 0.05);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t + i * 0.04);
+        osc.stop(t + 0.42 + i * 0.05);
+      });
+    } catch (e) {}
+  }
+
+  function multiplierFor(streak) {
+    if (streak >= 6) return 3;
+    if (streak >= 3) return 2;
+    return 1;
+  }
+
+  function collect(wrap, entry) {
+    if (wrap.dataset.gone) return;
+    wrap.dataset.gone = "1";
+
+    var rect = wrap.getBoundingClientRect();
+    var layerRect = layer.getBoundingClientRect();
+    var cx = rect.left - layerRect.left + rect.width / 2;
+    var cy = rect.top - layerRect.top + rect.height / 2;
+
+    var now = performance.now();
+    if (state.lastCollect && now - state.lastCollect < STREAK_WINDOW) {
+      state.streak += 1;
+    } else {
+      state.streak = 1;
+    }
+    state.lastCollect = now;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+    var mult = multiplierFor(state.streak);
+    var points = 10 * mult;
+
+    state.candies += 1;
+    state.score += points;
+
+    removeLive(entry);
+    wrap.classList.add("collected");
+    window.setTimeout(function () { wrap.remove(); }, 300);
+
+    burst(cx, cy);
+    floatPoints(cx, cy, "+" + points);
+    chime(state.streak);
+
+    countEl.textContent = state.candies;
+    scoreEl.textContent = state.score;
+    fillEl.style.width = Math.min(100, (state.candies / GOAL) * 100) + "%";
+    progressEl.setAttribute("aria-valuenow", String(state.candies));
+
+    scoreValueEl.classList.remove("bump");
+    void scoreValueEl.offsetWidth;
+    scoreValueEl.classList.add("bump");
+
+    if (mult > 1) {
+      comboEl.hidden = false;
+      comboEl.textContent = "×" + mult + " combo";
+    } else {
+      comboEl.hidden = true;
+    }
+
+    feedbackEl.textContent = MESSAGES[rand(MESSAGES.length)] +
+      (mult > 1 ? " " + mult + "× combo!" : "");
+
+    if (state.candies >= GOAL) {
+      finish();
+    }
+  }
+
+  function finish() {
+    if (state.finished) return;
+    state.finished = true;
+    state.running = false;
+    window.clearTimeout(spawnTimer);
+    spawnTimer = null;
+    window.clearInterval(clockTimer);
+    clockTimer = null;
+
+    var elapsed = timeString();
+
+    for (var i = live.length - 1; i >= 0; i--) {
+      var entry = live[i];
+      removeLive(entry);
+      entry.el.classList.add("leaving");
+      (function (el) {
+        window.setTimeout(function () { el.remove(); }, 650);
+      })(entry.el);
+    }
+    live.length = 0;
+
+    winScore.textContent = String(state.score);
+    winTime.textContent = elapsed;
+    winCombo.textContent = "×" + Math.max(1, multiplierFor(state.bestStreak));
+    winMissed.textContent = String(state.misses);
+
+    window.setTimeout(function () {
+      winEl.hidden = false;
+      playAgain.focus();
+    }, 420);
+  }
+
+  function timeString() {
+    var ms = state.startTime ? performance.now() - state.startTime : 0;
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ":" + (s < 10 ? "0" : "") + s;
+  }
+
+  function updateClock() {
+    clockEl.textContent = timeString();
+  }
+
+  function spawnTick() {
+    if (!state.running) return;
+    if (live.length < MAX_LIVE && state.candies < GOAL) {
+      addCandy();
+    }
+    spawnTimer = window.setTimeout(spawnTick, 620 + Math.random() * 280);
+  }
+
+  function resetGame() {
+    window.clearTimeout(spawnTimer);
+    spawnTimer = null;
+    window.clearInterval(clockTimer);
+    clockTimer = null;
+
+    for (var i = live.length - 1; i >= 0; i--) {
+      var entry = live[i];
+      removeLive(entry);
+      entry.el.remove();
+    }
+    live.length = 0;
+
+    var leftover = layer.querySelectorAll(".candy");
+    for (var j = 0; j < leftover.length; j++) leftover[j].remove();
+
+    state.candies = 0;
+    state.score = 0;
+    state.streak = 0;
+    state.bestStreak = 0;
+    state.misses = 0;
+    state.running = true;
+    state.finished = false;
+    state.startTime = performance.now();
+    state.lastCollect = 0;
+    state.recent = [];
+
+    countEl.textContent = "0";
+    scoreEl.textContent = "0";
+    fillEl.style.width = "0%";
+    progressEl.setAttribute("aria-valuenow", "0");
+    clockEl.textContent = "0:00";
+    comboEl.hidden = true;
+    feedbackEl.textContent = "Catch the candies!";
+    winEl.hidden = true;
+
+    clockTimer = window.setInterval(updateClock, 500);
+
+    addCandy();
+    window.setTimeout(function () {
+      if (state.running && live.length < MAX_LIVE) addCandy();
+    }, 220);
+
+    spawnTimer = window.setTimeout(spawnTick, 700);
+  }
+
+  function toggleSound() {
+    state.sound = !state.sound;
+    soundBtn.setAttribute("aria-pressed", state.sound ? "true" : "false");
+    soundBtn.textContent = state.sound ? "Sound on" : "Sound off";
+    if (state.sound) chime(1);
+  }
+
+  /* ---------- snow ---------- */
+  var canvas = document.getElementById("snow");
+  var ctx = canvas.getContext("2d");
+  var flakes = [];
+  var W = 0, H = 0, raf = null, lastFrame = 0;
+
+  function makeFlake(initial) {
+    var z = Math.random();
+    return {
+      x: Math.random() * W,
+      y: initial ? Math.random() * H : -12,
+      r: 0.8 + z * 2.4,
+      vy: 26 + z * 58,
+      sway: Math.random() * Math.PI * 2,
+      swaySpeed: 0.5 + Math.random() * 1.1,
+      amp: 8 + Math.random() * 16,
+      opacity: 0.35 + z * 0.55
+    };
+  }
+
+  function sizeCanvas() {
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = canvas.clientWidth || window.innerWidth;
+    H = canvas.clientHeight || window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#ffffff";
+
+    var count = Math.round(Math.min(180, Math.max(60, W / 8)));
+    if (reduceMotion) count = Math.round(count * 0.35);
+    flakes = [];
+    for (var i = 0; i < count; i++) flakes.push(makeFlake(true));
+  }
+
+  function drawSnow() {
+    ctx.clearRect(0, 0, W, H);
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      ctx.globalAlpha = f.opacity;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function snowFrame(now) {
+    var dt = Math.min(0.05, (now - lastFrame) / 1000 || 0.016);
+    lastFrame = now;
+    for (var i = 0; i < flakes.length; i++) {
+      var f = flakes[i];
+      f.sway += f.swaySpeed * dt;
+      f.y += f.vy * dt;
+      f.x += Math.sin(f.sway) * f.amp * dt;
+      if (f.y > H + 12) {
+        f.y = -12;
+        f.x = Math.random() * W;
+      }
+      if (f.x < -14) f.x = W + 14;
+      else if (f.x > W + 14) f.x = -14;
+    }
+    drawSnow();
+    raf = window.requestAnimationFrame(snowFrame);
+  }
+
+  function startSnow() {
+    window.cancelAnimationFrame(raf);
+    sizeCanvas();
+    if (reduceMotion) {
+      drawSnow();
+      return;
+    }
+    lastFrame = performance.now();
+    raf = window.requestAnimationFrame(snowFrame);
+  }
+
+  var resizeTimer = null;
+  window.addEventListener("resize", function () {
+    window.clearTimeout(resizeTimer);
+    resizeTimer = window.setTimeout(function () {
+      sizeCanvas();
+      if (reduceMotion) drawSnow();
+    }, 140);
+  });
+
+  /* ---------- stars ---------- */
+  (function buildStars() {
+    var field = document.getElementById("stars");
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < 80; i++) {
+      var s = document.createElement("span");
+      var size = (Math.random() * 1.8 + 0.9).toFixed(1);
+      s.style.width = size + "px";
+      s.style.height = size + "px";
+      s.style.left = (Math.random() * 100).toFixed(2) + "%";
+      s.style.top = (Math.random() * 62).toFixed(2) + "%";
+      s.style.animationDelay = (Math.random() * 4).toFixed(2) + "s";
+      s.style.animationDuration = (2.4 + Math.random() * 3).toFixed(2) + "s";
+      frag.appendChild(s);
+    }
+    field.appendChild(frag);
+  })();
+
+  /* ---------- wiring ---------- */
+  resetBtn.addEventListener("click", resetGame);
+  soundBtn.addEventListener("click", toggleSound);
+  playAgain.addEventListener("click", resetGame);
+  admire.addEventListener("click", function () {
+    winEl.hidden = true;
+    resetBtn.focus();
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden) {
+      window.cancelAnimationFrame(raf);
+      raf = null;
+    } else if (!raf && !reduceMotion) {
+      lastFrame = performance.now();
+      raf = window.requestAnimationFrame(snowFrame);
+    }
+  });
+
+  startSnow();
+  resetGame();
+})();
+</script>
+</body>
+</html>
